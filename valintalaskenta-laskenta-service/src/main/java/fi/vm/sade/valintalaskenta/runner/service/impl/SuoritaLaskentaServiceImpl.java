@@ -395,20 +395,21 @@ public class SuoritaLaskentaServiceImpl implements SuoritaLaskentaService {
           tiedotKoostepalvelusta.getValintaperuste(),
           tiedotKoostepalvelusta.getHakijaryhmat());
     } else {
-      LOG.info(
-          "Käytetään haun {} hakukohteelle {} Suoritusrekisterin tietoja!",
-          laskenta.getHakuOid(),
-          hakukohdeOid);
       LaskeDTO tiedotKoostepalvelusta =
           odotaLahtotietoja(
               this.koostepalveluAsyncResource.haeLahtotiedot(
                   laskenta, hakukohdeOid, retryHakemuksetJaOppijat, withHakijaRyhmat));
       if (Boolean.FALSE.equals(tiedotKoostepalvelusta.getSuoritusrekisterinTiedotHaettu())) {
-        throw new RuntimeException(
-            String.format(
-                "Haun %s hakukohteen %s laskenta käyttää Suoritusrekisterin tietoja, joita ei ole enää saatavilla. Laskentaa ei voida suorittaa.",
-                laskenta.getHakuOid(), hakukohdeOid));
+        throw new LahtotiedotException(
+            new IllegalStateException(
+                String.format(
+                    "Haun %s hakukohteen %s laskenta käyttää Suoritusrekisterin tietoja, joita ei ole enää saatavilla. Laskentaa ei voida suorittaa.",
+                    laskenta.getHakuOid(), hakukohdeOid)));
       }
+      LOG.info(
+          "Käytetään haun {} hakukohteelle {} Suoritusrekisterin tietoja!",
+          laskenta.getHakuOid(),
+          hakukohdeOid);
       return tiedotKoostepalvelusta;
     }
   }

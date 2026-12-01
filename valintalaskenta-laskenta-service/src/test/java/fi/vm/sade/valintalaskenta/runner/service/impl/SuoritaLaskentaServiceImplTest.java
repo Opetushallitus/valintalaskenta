@@ -1,6 +1,7 @@
 package fi.vm.sade.valintalaskenta.runner.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -230,11 +231,14 @@ public class SuoritaLaskentaServiceImplTest {
   public void sureHaunLaskentaEpaonnistuuKunKoostepalveluEiHakenutSuorituksia() {
     koostepalveluEiHakenutSuorituksia(List.of(HAKUKOHDE_OID));
 
-    assertThrows(
-        RuntimeException.class,
-        () ->
-            service.suoritaLaskentaHakukohteille(
-                laskenta(SURE_HAKU_OID, LaskentaTyyppi.HAKU), List.of(HAKUKOHDE_OID), 1));
+    LahtotiedotException e =
+        assertThrows(
+            LahtotiedotException.class,
+            () ->
+                service.suoritaLaskentaHakukohteille(
+                    laskenta(SURE_HAKU_OID, LaskentaTyyppi.HAKU), List.of(HAKUKOHDE_OID), 1));
+
+    assertEquals(sureTietojaEiSaatavilla(SURE_HAKU_OID, HAKUKOHDE_OID), e.getMessage());
     verify(valintalaskentaResource, never()).laskeKaikki(any());
   }
 
@@ -250,15 +254,21 @@ public class SuoritaLaskentaServiceImplTest {
 
   @Test
   public void sureHaunValintaryhmalaskentaEpaonnistuuKunKoostepalveluEiHakenutSuorituksia() {
-    koostepalveluEiHakenutSuorituksia(List.of(HAKUKOHDE_OID, HAKUKOHDE_OID_2));
+    // Yksi hakukohde, jotta virheeksi ei voi tulla rinnakkaisen haun "Laskenta ei ole enää
+    // käynnissä!"
+    koostepalveluEiHakenutSuorituksia(List.of(HAKUKOHDE_OID));
 
-    assertThrows(
-        RuntimeException.class,
-        () ->
-            service.suoritaLaskentaHakukohteille(
-                laskenta(SURE_HAKU_OID, LaskentaTyyppi.VALINTARYHMA),
-                List.of(HAKUKOHDE_OID, HAKUKOHDE_OID_2),
-                2));
+    RuntimeException e =
+        assertThrows(
+            RuntimeException.class,
+            () ->
+                service.suoritaLaskentaHakukohteille(
+                    laskenta(SURE_HAKU_OID, LaskentaTyyppi.VALINTARYHMA),
+                    List.of(HAKUKOHDE_OID),
+                    1));
+
+    assertInstanceOf(LahtotiedotException.class, e.getCause());
+    assertEquals(sureTietojaEiSaatavilla(SURE_HAKU_OID, HAKUKOHDE_OID), juurisyy(e).getMessage());
     verify(valintalaskentaResource, never()).valintaryhmaLaskenta(any(), anyList());
   }
 
@@ -338,6 +348,12 @@ public class SuoritaLaskentaServiceImplTest {
     verify(cloudWatchClient, atLeastOnce()).putMetricData(captor.capture());
     return captor.getValue().metricData().stream()
         .collect(Collectors.toMap(MetricDatum::metricName, MetricDatum::value));
+  }
+
+  private static String sureTietojaEiSaatavilla(String hakuOid, String hakukohdeOid) {
+    return String.format(
+        "Haun %s hakukohteen %s laskenta käyttää Suoritusrekisterin tietoja, joita ei ole enää saatavilla. Laskentaa ei voida suorittaa.",
+        hakuOid, hakukohdeOid);
   }
 
   private static Throwable juurisyy(Throwable t) {
