@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ovara-eräajo lokittaa stdoutiin, josta lokit päätyvät CloudWatchiin. Lokit kirjoitetaan JSON-muodossa,
+     yksi olio per rivi. -->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                    <fieldName>time</fieldName>
+                    <pattern>yyyy-MM-dd'T'HH:mm:ss.SSS'Z'</pattern>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+                <logLevel/>
+                <loggerName>
+                    <fieldName>logger</fieldName>
+                </loggerName>
+                <threadName>
+                    <fieldName>thread</fieldName>
+                </threadName>
+                <message/>
+                <mdc/>
+                <!-- Fargate pilkkoo yli 16 kt:n lokirivit useaksi CloudWatch-tapahtumaksi, jolloin rivi ei
+                     enää ole ehjää JSONia. Stack trace rajataan siksi 12000 merkkiin (loput rivistä jää
+                     muille kentille). Juurisyy kirjoitetaan ensin, jotta katkaisu ei hävitä sitä. -->
+                <provider class="fi.vm.sade.valintalaskenta.logging.StackTraceArrayJsonProvider">
+                    <fieldName>stack_trace</fieldName>
+                    <maxDepthPerThrowable>-1</maxDepthPerThrowable>
+                    <maxLength>12000</maxLength>
+                    <shortenedClassNameLength>-1</shortenedClassNameLength>
+                    <omitCommonFrames>true</omitCommonFrames>
+                    <rootCauseFirst>true</rootCauseFirst>
+                </provider>
+            </providers>
+        </encoder>
+    </appender>
+
+    <root level="info">
+        <appender-ref ref="JSON" />
+    </root>
+</configuration>

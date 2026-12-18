@@ -28,7 +28,13 @@ public class SiirtotiedostoAjastusService {
     this.siirtotiedostoService = siirtotiedostoService;
   }
 
-  public void createNextSiirtotiedosto() {
+  /**
+   * Muodostaa siirtotiedostot edellisen onnistuneen ajon jälkeen muuttuneista tiedoista.
+   *
+   * @return true, jos kaikki siirtotiedostot muodostettiin ja ajo kirjattiin onnistuneeksi; false,
+   *     jos muodostus epäonnistui ja ajo kirjattiin epäonnistuneeksi
+   */
+  public boolean createNextSiirtotiedosto() {
     logger.info("Creating siirtotiedosto by ajastus!");
     SiirtotiedostoProsessi latest = siirtotiedostoProsessiRepository.findLatestSuccessful();
     logger.info("Latest: {}", latest);
@@ -75,5 +81,6 @@ public class SiirtotiedostoAjastusService {
       logger.info("Persistoidaan prosessi {}", uusi);
       siirtotiedostoProsessiRepository.save(uusi);
     }
+    return Boolean.TRUE.equals(uusi.getSuccess());
   }
 }
