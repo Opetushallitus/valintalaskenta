@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Ovara-eräajo lokittaa stdoutiin, josta lokit päätyvät CloudWatchiin. Lokit kirjoitetaan JSON-muodossa,
-     yksi olio per rivi. -->
+     yksi olio per rivi, samoilla kentillä kuin valintalaskenta-palvelussa
+     (vrt. src/main/resources/oph-configuration/logback.xml.template). -->
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
