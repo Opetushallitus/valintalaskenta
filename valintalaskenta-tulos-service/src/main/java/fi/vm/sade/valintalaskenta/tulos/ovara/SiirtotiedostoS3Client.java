@@ -38,7 +38,7 @@ public class SiirtotiedostoS3Client {
   }
 
   public String createSiirtotiedostoForTulosdata(
-      List<?> data, String dataType, String opId, int opSubId) {
+      List<?> data, String dataType, String opId, int opSubId, long executionStartedAtEpochMillis) {
     try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
       try (OutputStreamWriter outputStreamWriter = new OutputStreamWriter(outputStream)) {
         JsonWriter jsonWriter = new JsonWriter(outputStreamWriter);
@@ -51,7 +51,8 @@ public class SiirtotiedostoS3Client {
 
         try (ByteArrayInputStream inputStream =
             new ByteArrayInputStream(outputStream.toByteArray())) {
-          return doCreateSiirtotiedosto(inputStream, dataType, opId, opSubId);
+          return doCreateSiirtotiedosto(
+              inputStream, dataType, opId, opSubId, executionStartedAtEpochMillis);
         }
       }
     } catch (IOException ioe) {
@@ -60,11 +61,22 @@ public class SiirtotiedostoS3Client {
   }
 
   private String doCreateSiirtotiedosto(
-      InputStream inputStream, String dataType, String opId, int opSubId) {
+      InputStream inputStream,
+      String dataType,
+      String opId,
+      int opSubId,
+      long executionStartedAtEpochMillis) {
     try {
       ObjectMetadata result =
-          siirtotiedostoPalvelu.saveSiirtotiedosto(
-              "valintalaskenta", dataType, "", opId, opSubId, inputStream, 2);
+          siirtotiedostoPalvelu.saveUniqueSiirtotiedosto(
+              "valintalaskenta",
+              dataType,
+              "",
+              opId,
+              opSubId,
+              inputStream,
+              2,
+              executionStartedAtEpochMillis);
       return result.key;
     } catch (Exception e) {
       logger.error("Siirtotiedoston luonti epäonnistui; ", e);

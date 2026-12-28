@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 
 /** Luokka joka sisältää laskentojen ajotoiminnallisuuden. */
 @Service
-@Profile("!test")
+@Profile("!test & !test-mockless")
 public class LaskentaRunner {
   private static final Logger LOG = LoggerFactory.getLogger(LaskentaRunner.class);
 
