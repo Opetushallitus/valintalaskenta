@@ -61,6 +61,7 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
   @Override
   public SiirtotiedostoResult createSiirtotiedostotForValintakoeOsallistumiset(
       LocalDateTime startDatetime, LocalDateTime endDatatime) {
+    long executionStartedAtEpochMillis = System.currentTimeMillis();
     String opId = UUID.randomUUID().toString();
     List<String> hakemusOids =
         tulosValintakoeOsallistuminenDAO.readNewOrModifiedHakemusOids(startDatetime, endDatatime);
@@ -85,7 +86,8 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
               osallistumisetAsSiirtotiedostoData,
               "valintakoe_osallistuminen",
               opId,
-              siirtotiedostoKeys.size() + 1));
+              siirtotiedostoKeys.size() + 1,
+              executionStartedAtEpochMillis));
     }
     LOGGER.info(
         "Kirjoitettiin yhteensä {} hakemuksen valintakoeosallistumiset {} siirtotiedostoon.",
@@ -97,6 +99,7 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
   @Override
   public SiirtotiedostoResult createSiirtotiedostotForValintalaskennanTulokset(
       LocalDateTime startDatetime, LocalDateTime endDatatime) {
+    long executionStartedAtEpochMillis = System.currentTimeMillis();
     String opId = UUID.randomUUID().toString();
     List<String> valinnanvaiheOids =
         tulosValinnanvaiheDAO.readNewOrModifiedValinnanvaiheOids(startDatetime, endDatatime);
@@ -115,7 +118,8 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
               tulokset.stream().flatMap(List::stream).collect(Collectors.toList()),
               "valintalaskennan_tulos",
               opId,
-              siirtotiedostoKeys.size() + 1));
+              siirtotiedostoKeys.size() + 1,
+              executionStartedAtEpochMillis));
     }
     LOGGER.info(
         "Kirjoitettiin yhteensä {} valintalaskennan tulosta {} siirtotiedostoon.",
@@ -127,6 +131,7 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
   @Override
   public SiirtotiedostoResult createSiirtotiedostotForValintapisteet(
       LocalDateTime start, LocalDateTime end) {
+    long executionStartedAtEpochMillis = System.currentTimeMillis();
     int batchSize = siirtotiedostoS3Client.getMaxHakemusCountInFile();
     String opId = UUID.randomUUID().toString();
     int offset = 0;
@@ -142,7 +147,8 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
               valintatulosConverter.convertPistetiedotForSiirtotiedosto(results),
               "pistetieto",
               opId,
-              siirtotiedostoKeys.size() + 1));
+              siirtotiedostoKeys.size() + 1,
+              executionStartedAtEpochMillis));
 
       offset += results.size();
       results = valintapisteDAO.findValintapisteBulkByTimerange(start, end, batchSize, offset);
@@ -156,7 +162,11 @@ public class SiirtotiedostoServiceImpl implements SiirtotiedostoService {
       LOGGER.info("Luodaan siirtotiedosto poistetuille valintapisteille, offset {}", offset);
       siirtotiedostoKeys.add(
           siirtotiedostoS3Client.createSiirtotiedostoForTulosdata(
-              deleted, "pistetieto", opId, siirtotiedostoKeys.size() + 1));
+              deleted,
+              "pistetieto",
+              opId,
+              siirtotiedostoKeys.size() + 1,
+              executionStartedAtEpochMillis));
       offset += deleted.size();
     }
 
